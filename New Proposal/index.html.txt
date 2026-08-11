@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bokan London | Master Strategy Proposal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Inter:wght@200;400;600&display=swap');
+        
+        :root { --gold: #8c6d31; }
+
+        html { scroll-behavior: smooth; }
+
+        body { 
+            background: linear-gradient(to bottom, #050505 0%, #1c1a17 15%, #c4b5a2 50%, #e3d9c6 100%);
+            color: #4a453e; font-family: 'Inter', sans-serif; margin: 0; overflow-x: hidden; min-height: 100vh;
+        }
+
+        /* --- VERTICAL FLOOR INDICATOR --- */
+        .floor-indicator {
+            position: fixed; left: 40px; top: 50%; transform: translateY(-50%);
+            z-index: 100; display: flex; flex-direction: column; gap: 16px;
+        }
+        .floor-btn {
+            width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(140, 109, 49, 0.3);
+            display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold;
+            color: var(--gold); transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            background: rgba(0, 0, 0, 0.4); backdrop-filter: blur(8px); cursor: pointer;
+        }
+        .floor-btn:hover { background: rgba(140, 109, 49, 0.3); border-color: var(--gold); color: white; }
+        .floor-btn.active { background: var(--gold); color: white; transform: scale(1.15); box-shadow: 0 0 15px var(--gold); }
+
+        /* --- REVEAL ANIMATION --- */
+        .reveal-text { transition: all 1.2s cubic-bezier(0.4, 0, 0.2, 1); }
+
+        /* --- SPARKS / STARDUST --- */
+        .spark { position: absolute; width: 2px; height: 2px; background: var(--gold); border-radius: 50%; opacity: 0; animation: rise 10s infinite ease-in; pointer-events: none; }
+        @keyframes rise { 
+            0% { transform: translateY(100vh) scale(0); opacity: 0; } 
+            20% { opacity: 0.6; } 
+            100% { transform: translateY(-10vh) scale(1.5); opacity: 0; } 
+        }
+        
+        /* --- IMAGE POP & GLOW --- */
+        .img-container { position: relative; overflow: hidden; border: 1px solid rgba(0,0,0,0.05); background: #111; aspect-ratio: 16/10; transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1); }
+        .img-glow { width: 100%; height: 100%; object-fit: cover; filter: grayscale(100%) brightness(0.4); transition: 1s ease; }
+        
+        .card-group.is-glowing .img-container { transform: scale(1.03); border: 1px solid rgba(140, 109, 49, 0.4); box-shadow: 0 20px 50px rgba(0,0,0,0.2); }
+        .card-group.is-glowing .img-glow { filter: grayscale(0%) brightness(1.1); transform: scale(1.05); }
+        
+        header h1, header p { color: white !important; }
+        .font-luxury { font-family: 'Cinzel', serif; text-transform: uppercase; letter-spacing: 0.2em; }
+        .gold-accent { color: var(--gold); }
+        [x-cloak] { display: none !important; }
+        .modal-scroll { overflow-y: auto !important; max-height: 85vh; }
+    </style>
+</head>
+<body>
+
+<div class="relative min-h-screen pb-64" x-data="{ 
+    open: false, openTheatreModal: false, activeContent: {}, hoveredCard: null, autoGlowCard: 1, scrollY: 0,
+    init() {
+      window.addEventListener('scroll', () => { this.scrollY = window.scrollY });
+      setInterval(() => { if (this.hoveredCard === null) this.autoGlowCard = this.autoGlowCard >= 6 ? 1 : this.autoGlowCard + 1; }, 1000); 
+    },
+    currentFloor() {
+      if (this.scrollY < 800) return '';
+      if (this.scrollY < 1800) return '39';
+      if (this.scrollY < 2800) return '38';
+      if (this.scrollY < 3800) return '37';
+      return 'GF';
+    },
+    content: {
+        staff_total: { title: 'Master Staffing Blueprint', days: 'Operational Allocation', table: [{ el: 'L39 Mixology & Terrace', dt: 'TBD Headcount' },{ el: 'L38 Theatre & Wine Bar', dt: 'TBD Headcount' },{ el: 'L37 Upscale Brasserie', dt: 'TBD Headcount' },{ el: 'GF Padel Court', dt: 'TBD Headcount' }] },
+        refurb_cost: { title: 'Refurbishment CapEx Outline', days: 'Estimated Investment', table: [{ el: 'Level 39 Indoor Bar', dt: '£ TBD' },{ el: 'Level 38 Partition & AV', dt: '£ TBD' },{ el: 'Level 37 Brasserie Concept', dt: '£ TBD' },{ el: 'GF Padel Court Build', dt: '£ TBD' }] },
+        kitchen: { title: 'Centralized Kitchen Engine', days: 'Production Hub', table: [{ el: 'L37 Prep & Pass', dt: 'Primary Plated Dining Kitchen' },{ el: 'L38 / L39 Pantry', dt: 'Shared Social Bites & Cold Prep Pass' }] },
+        
+        mixology: { title: 'Indoor Mixologist Bar (L39)', days: 'Monday - Sunday', cap: 'High Capacity Lounge', rev: 'TBD', table: [{ el: 'Concept', dt: 'Experimental cocktail laboratory & craft theater.' },{ el: 'Food Offer', dt: 'Curated sharing bites & social plates only.' }] },
+        terrace: { title: '39 Panoramic Terrace', days: 'Peak Evening Sessions', cap: 'Outdoor Lounge', rev: 'TBD', table: [{ el: 'Concept', dt: 'Open-air venue for sunset drinks, sax, and DJ sets.' },{ el: 'Vibe', dt: 'High-energy, premium corporate sunset destination.' }] },
+        
+        wine_bar: { title: 'Boutique Wine Bar (L38)', days: 'Monday - Sunday', cap: 'Table Seating Lounge', rev: 'TBD', table: [{ el: 'Concept', dt: 'Acoustic-divided wine sanctuary featuring sommelier flights.' },{ el: 'Flexibility', dt: 'Seated service that seamlessly expands for large events.' }] },
+        
+        brasserie: { title: 'The Upscale Brasserie (L37)', days: 'Breakfast, Lunch & Dinner', cap: 'Full Restaurant Seating', rev: 'TBD', table: [{ el: 'Concept', dt: 'The anchor restaurant for the hotel and destination guests.' },{ el: 'Service Style', dt: 'Sole outlet serving individual plated dishes & full menus.' }] },
+        
+        padel: { title: 'Bokan Padel Court (GF)', days: '7 Days a Week', cap: 'Court Bookings & Events', rev: 'TBD', table: [{ el: 'Concept', dt: 'Urban padel court activating the ground floor space.' },{ el: 'Target', dt: 'Local corporate accounts, leisure members, and hotel guests.' }] }
+    }
+}">
+
+  <!-- INTERACTIVE FLOOR NAV (TOP TO BOTTOM) -->
+  <nav class="floor-indicator hidden md:flex">
+    <a href="#floor39" class="floor-btn font-luxury" :class="currentFloor() === '39' ? 'active' : ''">39</a>
+    <a href="#floor38" class="floor-btn font-luxury" :class="currentFloor() === '38' ? 'active' : ''">38</a>
+    <a href="#floor37" class="floor-btn font-luxury" :class="currentFloor() === '37' ? 'active' : ''">37</a>
+    <a href="#floorGF" class="floor-btn font-luxury" :class="currentFloor() === 'GF' ? 'active' : ''">GF</a>
+  </nav>
+
+  <!-- SPARKS -->
+  <div class="fixed inset-0 pointer-events-none z-0">
+    <template x-for="i in 10">
+      <div class="spark" :style="`left: ${Math.random()*100}%; animation-delay: ${Math.random()*5}s`"></div>
+    </template>
+  </div>
+
+  <!-- HEADER METRICS -->
+  <header class="relative h-[85vh] flex flex-col items-center justify-center text-center px-6">
+    <img src="Canary%20Wharf.png" class="absolute inset-0 w-full h-full object-cover opacity-40 grayscale">
+    <div class="absolute inset-0 bg-gradient-to-b from-black/80 via-black/20 to-transparent"></div>
+    <div class="relative z-10">
+      <h1 class="font-luxury text-5xl md:text-8xl mb-6">Master Strategy</h1>
+      <p class="text-xs md:text-sm tracking-[0.3em] uppercase gold-accent mb-12 font-bold">Top-Down Concept Realignment</p>
+      
+      <div class="flex flex-wrap justify-center gap-12 mt-8">
+        <div @click="open = true; activeContent = content.staff_total" class="cursor-pointer group">
+          <p class="text-[10px] gold-accent uppercase tracking-widest mb-2">Staffing Plan</p>
+          <p class="text-4xl font-luxury">TBD <span class="text-xs uppercase gold-accent">FOH/BOH</span></p>
+        </div>
+        <div @click="open = true; activeContent = content.refurb_cost" class="cursor-pointer group">
+          <p class="text-[10px] text-amber-400 tracking-widest uppercase mb-2">Refurb Cost</p>
+          <p class="text-4xl font-luxury">£ TBD</p>
+        </div>
+        <div @click="open = true; activeContent = content.kitchen" class="cursor-pointer group">
+          <p class="text-[10px] gold-accent uppercase tracking-widest mb-2 text-white">Kitchen Engine</p>
+          <p class="text-4xl font-luxury text-white">02 <span class="text-xs uppercase text-gray-300">Passes</span></p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- PHILOSOPHY REVEAL SECTION -->
+  <section 
+    class="max-w-4xl mx-auto py-48 px-10 text-center relative z-10 group"
+    x-data="{ revealed: false }"
+    @mouseenter="revealed = true"
+    @mouseleave="revealed = false"
+  >
+    <h2 
+      class="reveal-text font-luxury text-2xl gold-accent italic tracking-widest mb-8"
+      :class="revealed ? 'opacity-100' : 'opacity-0'"
+    >
+      The Realignment Philosophy
+    </h2>
+    <div class="h-px w-20 bg-gold-accent mx-auto opacity-30 mb-10 transition-all duration-1000" :class="revealed ? 'w-20' : 'w-0'"></div>
+    <p 
+      class="reveal-text text-2xl md:text-4xl text-[#2a2825] font-light leading-relaxed italic"
+      :class="revealed ? 'opacity-100 blur-0 translate-y-0' : 'opacity-0 blur-md translate-y-4'"
+    >
+      "From high-octane mixology at the peak to flexible corporate events, anchored by a high-volume hotel brasserie and a vibrant lifestyle padel destination."
+    </p>
+  </section>
+
+  <!-- FLOORS (SCROLL DOWN 39 -> 38 -> 37 -> GF) -->
+  <main class="max-w-7xl mx-auto px-10 space-y-56 relative z-10">
+    
+    <!-- LEVEL 39 -->
+    <div id="floor39" class="space-y-12 scroll-mt-24">
+      <h2 class="font-luxury text-xl pb-4 border-b border-black/10 text-gray-800">Level 39 // Mixology Peak & Terrace</h2>
+      <div class="grid md:grid-cols-2 gap-20">
+        <div class="card-group cursor-pointer" @mouseenter="hoveredCard = 1" @mouseleave="hoveredCard = null" :class="{'is-glowing': hoveredCard === 1 || (hoveredCard === null && autoGlowCard === 1)}" @click="open = true; activeContent = content.mixology">
+          <div class="img-container shadow-xl"><img src="39%20Bar.png" class="img-glow"></div>
+          <h3 class="font-luxury text-lg text-gray-800 mt-8 italic">Indoor Mixologist Bar</h3>
+          <p class="text-[9px] gold-accent uppercase tracking-widest mt-2 font-bold">Craft Cocktails // Sharing Social Bites</p>
+        </div>
+        <div class="card-group cursor-pointer" @mouseenter="hoveredCard = 2" @mouseleave="hoveredCard = null" :class="{'is-glowing': hoveredCard === 2 || (hoveredCard === null && autoGlowCard === 2)}" @click="open = true; activeContent = content.terrace">
+          <div class="img-container shadow-xl"><img src="saxo.png" class="img-glow"></div>
+          <h3 class="font-luxury text-lg text-gray-800 mt-8 italic">Panoramic Terrace</h3>
+          <p class="text-[9px] gold-accent uppercase tracking-widest mt-2 font-bold">Sunset DJ Sessions // High Energy</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 38 -->
+    <div id="floor38" class="space-y-12 scroll-mt-24">
+      <h2 class="font-luxury text-xl pb-4 border-b border-black/10 text-gray-800">Level 38 // Events & Wine Lounge</h2>
+      <div class="grid md:grid-cols-2 gap-20">
+        <!-- CLICK TO OPEN CUSTOM THEATRE / FUNCTION ROOM MODAL -->
+        <div class="card-group cursor-pointer" @mouseenter="hoveredCard = 3" @mouseleave="hoveredCard = null" :class="{'is-glowing': hoveredCard === 3 || (hoveredCard === null && autoGlowCard === 3)}" @click="openTheatreModal = true">
+          <div class="img-container shadow-xl"><img src="B38%20Unused.png" class="img-glow"></div>
+          <h3 class="font-luxury text-lg text-gray-800 mt-8 italic">Theatre & Function Room</h3>
+          <p class="text-[9px] gold-accent uppercase tracking-widest mt-2 font-bold">Left Wing // Up to 70 Pax Enclosed (Click to view layout)</p>
+        </div>
+        <div class="card-group cursor-pointer" @mouseenter="hoveredCard = 4" @mouseleave="hoveredCard = null" :class="{'is-glowing': hoveredCard === 4 || (hoveredCard === null && autoGlowCard === 4)}" @click="open = true; activeContent = content.wine_bar">
+          <div class="img-container shadow-xl"><img src="38%20Opne%20Case.png" class="img-glow"></div>
+          <h3 class="font-luxury text-lg text-gray-800 mt-8 italic">Boutique Wine Bar</h3>
+          <p class="text-[9px] gold-accent uppercase tracking-widest mt-2 font-bold">Right Wing // Merges Up to 100 Pax</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 37 -->
+    <div id="floor37" class="space-y-12 scroll-mt-24">
+      <h2 class="font-luxury text-xl pb-4 border-b border-black/10 text-gray-800">Level 37 // The Upscale Brasserie</h2>
+      <div class="grid md:grid-cols-1 max-w-2xl mx-auto gap-20">
+        <div class="card-group cursor-pointer" @mouseenter="hoveredCard = 5" @mouseleave="hoveredCard = null" :class="{'is-glowing': hoveredCard === 5 || (hoveredCard === null && autoGlowCard === 5)}" @click="open = true; activeContent = content.brasserie">
+          <div class="img-container shadow-xl"><img src="37%20Dinning%20Tables.png" class="img-glow"></div>
+          <h3 class="font-luxury text-lg text-gray-800 mt-8 italic">Hotel & Destination Brasserie</h3>
+          <p class="text-[9px] gold-accent uppercase tracking-widest mt-2 font-bold">Sole Outlet for Individual Plated Dishes & Full Table Service</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- GROUND FLOOR -->
+    <div id="floorGF" class="space-y-12 scroll-mt-24">
+      <h2 class="font-luxury text-xl pb-4 border-b border-black/10 text-gray-800">Ground Floor // Lifestyle Activation</h2>
+      <div class="grid md:grid-cols-1 max-w-2xl mx-auto gap-20">
+        <div class="card-group cursor-pointer" @mouseenter="hoveredCard = 6" @mouseleave="hoveredCard = null" :class="{'is-glowing': hoveredCard === 6 || (hoveredCard === null && autoGlowCard === 6)}" @click="open = true; activeContent = content.padel">
+          <div class="img-container shadow-xl"><img src="GF%20Padel%20Court.png" class="img-glow"></div>
+          <h3 class="font-luxury text-lg text-gray-800 mt-8 italic">Bokan Padel Court</h3>
+          <p class="text-[9px] gold-accent uppercase tracking-widest mt-2 font-bold">Wellness & Corporate Sports Destination</p>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- STANDARD MODAL -->
+  <div x-show="open" x-cloak class="fixed inset-0 z-[200] flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/90 backdrop-blur-xl" @click="open = false"></div>
+    <div class="relative bg-zinc-950 border border-white/10 w-full max-w-2xl p-8 md:p-12 shadow-2xl modal-scroll text-white">
+      <button @click="open = false" class="absolute top-4 right-4 gold-accent text-[10px] uppercase tracking-widest bg-white/5 px-3 py-1">Close</button>
+      <div class="mb-10">
+        <h2 class="font-luxury text-2xl italic mb-2" x-text="activeContent.title"></h2>
+        <p class="text-[10px] gold-accent uppercase tracking-widest font-bold border-b border-white/10 pb-4" x-text="activeContent.days"></p>
+      </div>
+      
+      <div class="grid grid-cols-2 gap-4 mb-8" x-show="activeContent.rev">
+          <div class="bg-white/5 p-4 border-l border-yellow-600/40">
+              <p class="text-[8px] text-gray-400 uppercase tracking-widest mb-1 italic">Capacity Target</p>
+              <p class="text-sm" x-text="activeContent.cap"></p>
+          </div>
+          <div class="bg-white/5 p-4 border-l border-green-800/40">
+              <p class="text-[8px] text-gray-400 uppercase tracking-widest mb-1 italic">Est. Revenue</p>
+              <p class="text-lg gold-accent font-bold" x-text="activeContent.rev"></p>
+          </div>
+      </div>
+
+      <div class="space-y-4">
+        <template x-for="row in activeContent.table">
+          <div class="flex justify-between border-b border-white/5 pb-2">
+            <span class="text-[9px] text-gray-400 uppercase font-bold tracking-widest" x-text="row.el"></span>
+            <span class="text-xs text-right max-w-[240px]" x-text="row.dt"></span>
+          </div>
+        </template>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEVEL 38 THEATRE & FUNCTION ROOM DUAL-IMAGE MODAL -->
+  <div x-show="openTheatreModal" x-cloak class="fixed inset-0 z-[200] flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/90 backdrop-blur-xl" @click="openTheatreModal = false"></div>
+    <div class="relative bg-zinc-950 border border-white/10 w-full max-w-5xl p-8 md:p-12 shadow-2xl modal-scroll text-white">
+      <button @click="openTheatreModal = false" class="absolute top-4 right-4 gold-accent text-[10px] uppercase tracking-widest bg-white/5 px-3 py-1">Close</button>
+      
+      <div class="mb-8 border-b border-white/10 pb-4">
+        <h2 class="font-luxury text-2xl italic mb-1">Level 38 // Theatre & Function Room</h2>
+        <p class="text-[10px] gold-accent uppercase tracking-widest font-bold">Enclosed Presentation Suite & Private Dining (70 Pax)</p>
+      </div>
+
+      <!-- DUAL PICTURES (LEFT & RIGHT) -->
+      <div class="grid md:grid-cols-2 gap-6 mb-8">
+        <div class="space-y-2">
+          <div class="img-container border border-white/10 shadow-lg">
+            <img src="38%20Presentation%20Screen.png" class="w-full h-full object-cover">
+          </div>
+          <p class="text-[10px] gold-accent uppercase tracking-widest text-center">Presentation Screen & AV Setup</p>
+        </div>
+        <div class="space-y-2">
+          <div class="img-container border border-white/10 shadow-lg">
+            <img src="38%20Function%20Room.Png" class="w-full h-full object-cover">
+          </div>
+          <p class="text-[10px] gold-accent uppercase tracking-widest text-center">Function Room Seating Layout</p>
+        </div>
+      </div>
+
+      <div class="bg-white/5 p-4 border-l border-yellow-600/40 text-xs text-gray-300 leading-relaxed">
+        <p class="font-bold gold-accent uppercase text-[9px] tracking-widest mb-1">Flexibility & Scalability</p>
+        Equipped with an integrated presentation screen for corporate events and theatre setups up to 70 guests. The acoustic partition retracts to connect directly with the Level 38 Wine Bar for large-scale buyouts up to 100 guests.
+      </div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>
